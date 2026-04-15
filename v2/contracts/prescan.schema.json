@@ -1,0 +1,240 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "prescan.schema.json",
+  "title": "PrescanOutput",
+  "description": "Output contract for resume-prescan-extractor (Wave A). Mechanical extraction only — no judgment fields.",
+  "type": "object",
+  "required": [
+    "run_id",
+    "resume_path",
+    "years_experience",
+    "stack_tokens",
+    "puffery_counts",
+    "tenure_stats",
+    "legacy_pii",
+    "quant_metrics",
+    "tone"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "run_id": {
+      "type": "string",
+      "description": "UUID identifying this pipeline run. Shared across all Wave A/B/C agents."
+    },
+    "tier": {
+      "type": ["string", "null"],
+      "enum": ["bigtech", "midtier", null],
+      "description": "Target tier as determined by coordinator. Null if auto-detect pending."
+    },
+    "resume_path": {
+      "type": "string",
+      "description": "Absolute path to the resume file that was scanned."
+    },
+    "years_experience": {
+      "type": ["number", "null"],
+      "description": "IT-domain development career duration in years only. Excludes non-IT roles, non-dev IT roles, military service, and leaves of absence. Null if unparseable.",
+      "minimum": 0,
+      "maximum": 50
+    },
+    "career_changer": {
+      "type": "boolean",
+      "description": "True if total career duration exceeds IT career duration by 3+ years (non-IT background detected)."
+    },
+    "total_career_years": {
+      "type": ["number", "null"],
+      "description": "Total career duration in years including non-IT periods. Populated only when career_changer is true. Null otherwise.",
+      "minimum": 0,
+      "maximum": 60
+    },
+    "stack_tokens": {
+      "type": "array",
+      "description": "Deduplicated list of tech keywords extracted from 기술 스택 section.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "puffery_counts": {
+      "type": "object",
+      "description": "Occurrence counts and line numbers for each puffery term.",
+      "required": [
+        "100% 단독",
+        "단독",
+        "주도",
+        "설계·개발",
+        "완성",
+        "풀스택",
+        "다양한",
+        "대폭",
+        "개선"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "100% 단독": { "$ref": "#/definitions/puffery_entry" },
+        "단독":      { "$ref": "#/definitions/puffery_entry" },
+        "주도":      { "$ref": "#/definitions/puffery_entry" },
+        "설계·개발": { "$ref": "#/definitions/puffery_entry" },
+        "완성":      { "$ref": "#/definitions/puffery_entry" },
+        "풀스택":    { "$ref": "#/definitions/puffery_entry" },
+        "다양한":    { "$ref": "#/definitions/puffery_entry" },
+        "대폭":      { "$ref": "#/definitions/puffery_entry" },
+        "개선":      { "$ref": "#/definitions/puffery_entry" }
+      }
+    },
+    "tenure_stats": {
+      "type": "object",
+      "description": "Employment tenure statistics derived from date range parsing.",
+      "required": ["companies", "avg_months", "min_months", "gaps"],
+      "additionalProperties": false,
+      "properties": {
+        "companies": {
+          "type": "integer",
+          "description": "Count of distinct employers found in the resume.",
+          "minimum": 0
+        },
+        "avg_months": {
+          "type": ["number", "null"],
+          "description": "Arithmetic mean of all tenure durations in months, rounded to 1 decimal. Null if no parseable entries.",
+          "minimum": 0
+        },
+        "min_months": {
+          "type": ["integer", "null"],
+          "description": "Shortest single tenure in months. Null if no parseable entries.",
+          "minimum": 0
+        },
+        "gaps": {
+          "type": "array",
+          "description": "Employment gaps of 12+ months. Each entry is a string in format 'YYYY-MM to YYYY-MM'.",
+          "items": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2} to \\d{4}-\\d{2}$"
+          }
+        }
+      }
+    },
+    "legacy_pii": {
+      "type": "object",
+      "description": "Boolean flags for legacy PII elements found in the resume.",
+      "required": ["resident_no", "photo", "address", "gender", "birthdate"],
+      "additionalProperties": false,
+      "properties": {
+        "resident_no": {
+          "type": "boolean",
+          "description": "True if resident registration number pattern (6자리-7자리) found."
+        },
+        "photo": {
+          "type": "boolean",
+          "description": "True if photo reference keyword found (사진, 증명사진, photo, etc.)."
+        },
+        "address": {
+          "type": "boolean",
+          "description": "True if home address pattern (시/도 + 구/군) found."
+        },
+        "gender": {
+          "type": "boolean",
+          "description": "True if gender keyword (성별, 남성, 여성, etc.) found as standalone token."
+        },
+        "birthdate": {
+          "type": "boolean",
+          "description": "True if birthdate in YYYY-MM-DD format or '생년월일' keyword found."
+        }
+      }
+    },
+    "quant_metrics": {
+      "type": "object",
+      "description": "Classification of all numeric findings in the resume.",
+      "required": ["absolute", "relative", "baseline_missing"],
+      "additionalProperties": false,
+      "properties": {
+        "absolute": {
+          "type": "array",
+          "description": "Concrete measures with unit that require no external baseline.",
+          "items": { "$ref": "#/definitions/metric_entry" }
+        },
+        "relative": {
+          "type": "array",
+          "description": "Percentage or multiplier metrics (includes those with and without baseline).",
+          "items": { "$ref": "#/definitions/metric_entry" }
+        },
+        "baseline_missing": {
+          "type": "array",
+          "description": "Relative metrics where no baseline value is stated in the same bullet or sentence.",
+          "items": { "$ref": "#/definitions/metric_entry" }
+        }
+      }
+    },
+    "tone": {
+      "type": "object",
+      "description": "Detection of mixed register (격식체/평어체 mixing) in the resume.",
+      "required": ["mixed_register", "instances"],
+      "additionalProperties": false,
+      "properties": {
+        "mixed_register": {
+          "type": "boolean",
+          "description": "True if any register mixing instances were detected."
+        },
+        "instances": {
+          "type": "array",
+          "description": "Line-level instances of register mixing.",
+          "items": {
+            "type": "object",
+            "required": ["line", "kind"],
+            "additionalProperties": false,
+            "properties": {
+              "line": {
+                "type": "integer",
+                "description": "1-indexed line number where the mixing occurs.",
+                "minimum": 1
+              },
+              "kind": {
+                "type": "string",
+                "enum": ["격식→평어", "평어→격식", "반말혼입"],
+                "description": "Direction of the register shift."
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "puffery_entry": {
+      "type": "object",
+      "required": ["count", "lines"],
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "type": "integer",
+          "description": "Number of occurrences of this puffery term.",
+          "minimum": 0
+        },
+        "lines": {
+          "type": "array",
+          "description": "1-indexed line numbers where the term appears.",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "metric_entry": {
+      "type": "object",
+      "required": ["value", "line"],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "string",
+          "description": "Verbatim numeric finding as it appears in the resume.",
+          "minLength": 1
+        },
+        "line": {
+          "type": "integer",
+          "description": "1-indexed line number where this metric appears.",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

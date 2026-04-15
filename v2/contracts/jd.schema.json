@@ -1,0 +1,101 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "jd.schema.json",
+  "title": "JDAnalyzerOutput",
+  "description": "Output contract for jd-analyzer (Wave A, optional). Structured extraction from a Korean IT job description.",
+  "type": "object",
+  "required": [
+    "run_id",
+    "required_must_have",
+    "required_nice_to_have",
+    "stack",
+    "domain"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "run_id": {
+      "type": "string",
+      "description": "UUID identifying this pipeline run. Shared across all Wave A/B/C agents."
+    },
+    "company_slug": {
+      "type": ["string", "null"],
+      "description": "Company name extracted from the JD, normalized to lowercase slug (e.g. 'toss', 'kakao'). Null if undetectable.",
+      "examples": ["naver", "kakao", "toss", "coupang", "baemin", "daangn", "line"]
+    },
+    "years_min": {
+      "type": ["number", "null"],
+      "description": "Minimum years of experience required as stated in the JD. Null if not specified.",
+      "minimum": 0,
+      "maximum": 30
+    },
+    "years_max": {
+      "type": ["number", "null"],
+      "description": "Maximum years of experience stated in the JD (e.g. '3-5년'). Null if not specified or open-ended.",
+      "minimum": 0,
+      "maximum": 30
+    },
+    "required_must_have": {
+      "type": "array",
+      "description": "Items extracted from '필수 자격' / '자격 요건' / '지원 자격' block. Each entry is a structured requirement.",
+      "items": { "$ref": "#/definitions/requirement_entry" }
+    },
+    "required_nice_to_have": {
+      "type": "array",
+      "description": "Items extracted from '우대 사항' / '우대 조건' block.",
+      "items": { "$ref": "#/definitions/requirement_entry" }
+    },
+    "stack": {
+      "type": "array",
+      "description": "Deduplicated list of tech stack tokens mentioned anywhere in the JD (language, framework, infra, tools).",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "domain": {
+      "type": "array",
+      "description": "Domain keywords inferred from the JD (e.g. '금융', '커머스', '물류', '게임', '광고', 'B2B SaaS').",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "keywords_banned": {
+      "type": "array",
+      "description": "Keywords that look like requirements but are explicitly negated or marked as non-mandatory in the JD (trap prevention). E.g. '필수 아님', '해당 없어도 됨'.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "definitions": {
+    "requirement_entry": {
+      "type": "object",
+      "required": ["text", "category"],
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "Verbatim or lightly normalized requirement text as it appears in the JD.",
+          "minLength": 1
+        },
+        "category": {
+          "type": "string",
+          "enum": ["language", "framework", "infra", "experience", "domain", "degree", "other"],
+          "description": "Semantic category of this requirement. 'experience' = career years or domain experience; 'domain' = business domain knowledge."
+        },
+        "tokens": {
+          "type": "array",
+          "description": "Tech/skill tokens extracted from this requirement text (subset of stack[]).",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

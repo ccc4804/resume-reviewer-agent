@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>이력서 검수 결과 — 로컬 실행 결과</title>
+  <style>
+    /* ── 인라인 스타일 (style.css와 동일한 폰트 스택) ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Pretendard', 'Noto Sans KR', 'Apple SD Gothic Neo',
+                   'Malgun Gothic', -apple-system, BlinkMacSystemFont,
+                   'Segoe UI', sans-serif;
+      font-size: 15px;
+      line-height: 1.7;
+      color: #1a1a1a;
+      background: #f8fafc;
+      word-break: keep-all;
+    }
+
+    .page-wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 48px 24px 100px;
+    }
+
+    /* ── Header ── */
+    header {
+      margin-bottom: 40px;
+      border-bottom: 2px solid #e5e7eb;
+      padding-bottom: 24px;
+    }
+
+    header h1 {
+      font-size: 26px;
+      font-weight: 700;
+      color: #111827;
+      margin-bottom: 6px;
+    }
+
+    header p.subtitle {
+      font-size: 14px;
+      color: #6b7280;
+    }
+
+    /* ── Empty state ── */
+    .empty-state {
+      background: #ffffff;
+      border: 1px dashed #d1d5db;
+      border-radius: 8px;
+      padding: 48px 32px;
+      text-align: center;
+      color: #6b7280;
+    }
+
+    .empty-state h2 {
+      font-size: 18px;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 12px;
+    }
+
+    .empty-state p {
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+
+    .empty-state pre {
+      display: inline-block;
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 14px 20px;
+      border-radius: 6px;
+      font-family: 'D2Coding', 'Fira Code', 'Consolas', monospace;
+      font-size: 13px;
+      text-align: left;
+    }
+
+    /* ── Run cards grid ── */
+    .runs-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .runs-header h2 {
+      font-size: 16px;
+      font-weight: 700;
+      color: #374151;
+    }
+
+    .runs-header .count {
+      font-size: 13px;
+      color: #6b7280;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 20px 22px;
+      text-decoration: none;
+      color: inherit;
+      transition: box-shadow 0.15s, border-color 0.15s;
+      display: block;
+    }
+
+    .card:hover {
+      border-color: #93c5fd;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.10);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .card-resume {
+      font-size: 15px;
+      font-weight: 600;
+      color: #1d4ed8;
+      word-break: break-all;
+    }
+
+    .verdict-badge {
+      flex-shrink: 0;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 20px;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+
+    .verdict-REJ  { background: #fee2e2; color: #b91c1c; }
+    .verdict-REV  { background: #fde68a; color: #78350f; }
+    .verdict-ACC  { background: #dcfce7; color: #15803d; }
+    .verdict-PASS { background: #dcfce7; color: #15803d; }
+    .verdict-FAIL { background: #fee2e2; color: #b91c1c; }
+    .verdict-UNK  { background: #f3f4f6; color: #6b7280; }
+
+    .card-meta {
+      font-size: 13px;
+      color: #6b7280;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .card-meta span {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .meta-label {
+      font-weight: 600;
+      color: #9ca3af;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .card-time {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-top: 10px;
+    }
+
+    /* ── Footer ── */
+    footer {
+      margin-top: 56px;
+      padding-top: 20px;
+      border-top: 1px solid #e5e7eb;
+      font-size: 12px;
+      color: #9ca3af;
+      text-align: center;
+    }
+
+    /* ── 반응형 ── */
+    @media (max-width: 600px) {
+      .page-wrap { padding: 24px 14px 60px; }
+      header h1 { font-size: 20px; }
+      .cards { grid-template-columns: 1fr; }
+    }
+
+    /* ── 다크 모드 ── */
+    @media (prefers-color-scheme: dark) {
+      body { background: #0f172a; color: #f1f5f9; }
+      header { border-bottom-color: #334155; }
+      header h1 { color: #f1f5f9; }
+      header p.subtitle { color: #94a3b8; }
+      .empty-state { background: #1e293b; border-color: #475569; }
+      .empty-state h2 { color: #cbd5e1; }
+      .card { background: #1e293b; border-color: #334155; }
+      .card:hover { border-color: #3b82f6; }
+      .card-resume { color: #93c5fd; }
+      .card-meta { color: #94a3b8; }
+      .card-time { color: #64748b; }
+      footer { border-top-color: #334155; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+
+    <header>
+      <h1>이력서 검수 결과</h1>
+      <p class="subtitle">Korean IT Resume Review &mdash; 로컬 실행 결과 &nbsp;|&nbsp; <code>resume-reviewer-agent</code></p>
+    </header>
+
+    <!-- ================================================
+         EMPTY STATE — 실행된 리뷰가 없을 때
+         gen-index.sh 가 이 블록을 실제 카드 목록으로 교체함
+    ================================================= -->
+    <div class="empty-state">
+      <h2>아직 실행된 리뷰가 없습니다</h2>
+      <p>아래 명령어로 첫 번째 검수를 시작하세요.</p>
+      <pre>bash run.sh path/to/resume.pdf</pre>
+    </div>
+
+    <!-- ================================================
+         RUN CARDS — gen-index.sh 가 이 섹션을 생성함
+         예시 구조 (실제 생성 시 empty-state 제거됨):
+
+    <div class="runs-header">
+      <h2>검수 이력</h2>
+      <span class="count">3건</span>
+    </div>
+    <div class="cards">
+      <a class="card" href="20240414_153022/report.html">
+        <div class="card-top">
+          <span class="card-resume">kim_jungwoo_resume.pdf</span>
+          <span class="verdict-badge verdict-REJ">REJECT</span>
+        </div>
+        <div class="card-meta">
+          <span><span class="meta-label">Tier</span> 빅테크</span>
+          <span><span class="meta-label">Level</span> 시니어</span>
+        </div>
+        <div class="card-time">2024-04-14 15:30:22</div>
+      </a>
+    </div>
+    ================================================= -->
+
+    <footer>
+      생성됨: <span id="gen-time">—</span> &nbsp;|&nbsp; resume-reviewer-agent local MVP
+    </footer>
+
+  </div>
+</body>
+</html>

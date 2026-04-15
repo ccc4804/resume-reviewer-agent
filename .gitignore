@@ -1,0 +1,49 @@
+# Reviews (user data with PII)
+reviews/
+
+# Temp files
+*.tmp
+*.bak
+*.orig
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+venv/
+.venv/
+env/
+
+# Logs
+*.log
+
+# Environment files
+.env
+.env.local
+
+# OMC state (if accidentally included)
+.omc/
+
+# Tarballs (dist artifacts)
+*.tar.gz
+*.zip

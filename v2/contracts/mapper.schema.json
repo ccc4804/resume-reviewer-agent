@@ -1,0 +1,76 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "mapper.schema.json",
+  "title": "CompanyStackMapperOutput",
+  "description": "Output contract for company-stack-mapper (Wave A). Maps resume signals to target company stacks. No scores — signal presence/absence only.",
+  "type": "object",
+  "required": ["run_id", "tier", "company_signals", "open_questions"],
+  "additionalProperties": false,
+  "properties": {
+    "run_id": {
+      "type": "string",
+      "description": "UUID identifying this pipeline run. Must match prescan run_id."
+    },
+    "tier": {
+      "type": "string",
+      "enum": ["bigtech", "midtier", "both", "ranked"],
+      "description": "Target company tier for this run. bigtech: SS+S+AA+A tier 핵심 기업. midtier: A~F tier 카테고리 기반. both: bigtech+midtier 결합. ranked: tier-ranking-2026.md 전체 회사 개별 매핑 (고비용, 명시 opt-in)."
+    },
+    "open_questions": {
+      "type": "array",
+      "description": "Alias resolution uncertainties (e.g., '카카오 본사 vs 계열사 구분 필요'). Required to be empty array [] when all resume-mentioned parent companies have clear subsidiary hints.",
+      "items": {
+        "type": "object",
+        "required": ["company_mention", "reason", "line_ref"],
+        "additionalProperties": false,
+        "properties": {
+          "company_mention": { "type": "string", "minLength": 1 },
+          "reason": { "type": "string", "minLength": 1 },
+          "line_ref": { "type": "array", "items": { "type": "integer", "minimum": 1 }, "minItems": 1 }
+        }
+      }
+    },
+    "company_signals": {
+      "type": "object",
+      "description": "Per-company signal mapping. Keys are company slugs (e.g., 'naver', 'kakao') or midtier category names (e.g., '중견커머스'). Each value contains matched and missing signals.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["matched_signals", "missing_signals"],
+        "additionalProperties": false,
+        "properties": {
+          "matched_signals": {
+            "type": "array",
+            "description": "Signals from the resume that match this company's expected stack or domain keywords. One entry per distinct token; resume_lines aggregates all occurrences.",
+            "items": {
+              "type": "object",
+              "required": ["token", "resume_lines"],
+              "additionalProperties": false,
+              "properties": {
+                "token": {
+                  "type": "string",
+                  "description": "The matched signal token or keyword (e.g., 'kotlin', 'kafka', '정산').",
+                  "minLength": 1
+                },
+                "resume_lines": {
+                  "type": "array",
+                  "description": "1-indexed resume line numbers where this token appears. At least one line must be present.",
+                  "items": { "type": "integer", "minimum": 1 },
+                  "minItems": 1,
+                  "uniqueItems": true
+                }
+              }
+            }
+          },
+          "missing_signals": {
+            "type": "array",
+            "description": "Signals expected by this company that are absent from the resume (e.g., 'large-scale-traffic', 'elasticsearch', '금융도메인').",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}

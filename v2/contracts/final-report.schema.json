@@ -1,0 +1,469 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "final-report.schema.json",
+  "title": "FinalReportOutput",
+  "description": "Output contract for resume-reviewer-judge (Wave B). This is the document critic-verifier checks against the Section 7 checklist. jd_match is present ONLY when jd_mode=true.",
+  "type": "object",
+  "required": [
+    "run_id",
+    "verdict",
+    "predictions",
+    "filters",
+    "findings",
+    "gap_analysis",
+    "star_l_matrix",
+    "company_match",
+    "korean_review",
+    "open_questions",
+    "action_plan"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "run_id": {
+      "type": "string",
+      "description": "UUID identifying this pipeline run. Must match prescan run_id."
+    },
+    "verdict": {
+      "type": "object",
+      "description": "Final disposition of the resume. CRITIC CHECK: must be present.",
+      "required": ["decision", "one_liner"],
+      "additionalProperties": false,
+      "properties": {
+        "decision": {
+          "type": "string",
+          "enum": ["REJECT", "REVISE", "ACCEPT_WITH_RESERVATIONS", "ACCEPT"],
+          "description": "Final decision. REJECT = do not submit. REVISE = fix P0s before submitting. ACCEPT_WITH_RESERVATIONS = submit with known risks. ACCEPT = submit as-is."
+        },
+        "one_liner": {
+          "type": "string",
+          "description": "Single sentence summarizing the verdict rationale. No hedging language.",
+          "minLength": 10
+        }
+      }
+    },
+    "predictions": {
+      "type": "array",
+      "description": "Pre-commitment predictions made before full analysis, tagged with actual outcome. CRITIC CHECK: all items must have hit field set (not null) in final output.",
+      "items": {
+        "type": "object",
+        "required": ["text", "hit"],
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The prediction statement made before analysis.",
+            "minLength": 1
+          },
+          "hit": {
+            "type": ["string", "null"],
+            "enum": ["hit", "miss", "partial", null],
+            "description": "Outcome of the prediction. 'hit' = 적중 (confirmed), 'miss' = 오적중 (disconfirmed), 'partial' = 부분적중 (partially confirmed). null only during pre-analysis phase — must be a string value in final output."
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "filters": {
+      "type": "object",
+      "description": "Three-stage screening filters. CRITIC CHECK: all three must be present.",
+      "required": ["sec3", "sec30", "sec180"],
+      "additionalProperties": false,
+      "properties": {
+        "sec3": {
+          "type": "object",
+          "description": "3-second recruiter scan filter.",
+          "required": ["pass", "reason"],
+          "additionalProperties": false,
+          "properties": {
+            "pass": {
+              "type": "boolean",
+              "description": "True if resume passes the 3-second visual scan (clear structure, readable, no immediate red flags)."
+            },
+            "reason": {
+              "type": "string",
+              "description": "Single sentence explaining pass/fail decision.",
+              "minLength": 5
+            }
+          }
+        },
+        "sec30": {
+          "type": "object",
+          "description": "30-second hiring manager scan filter.",
+          "required": ["call_interview", "reason"],
+          "additionalProperties": false,
+          "properties": {
+            "call_interview": {
+              "type": "boolean",
+              "description": "True if a hiring manager would likely proceed to interview based on 30-second read."
+            },
+            "reason": {
+              "type": "string",
+              "description": "Single sentence explaining the call/no-call decision.",
+              "minLength": 5
+            }
+          }
+        },
+        "sec180": {
+          "type": "object",
+          "description": "3-minute deep technical read filter.",
+          "required": ["level", "tech_qs", "risk_qs"],
+          "additionalProperties": false,
+          "properties": {
+            "level": {
+              "type": "string",
+              "enum": ["junior", "mid", "senior", "staff", "unclear"],
+              "description": "Assessed technical seniority level from 3-minute read."
+            },
+            "tech_qs": {
+              "type": "array",
+              "description": "Technical questions a reviewer would want to ask based on resume claims.",
+              "items": {
+                "type": "string",
+                "minLength": 5
+              },
+              "minItems": 1
+            },
+            "risk_qs": {
+              "type": "array",
+              "description": "Risk/red-flag questions a reviewer would want to probe.",
+              "items": {
+                "type": "string",
+                "minLength": 5
+              },
+              "minItems": 0
+            }
+          }
+        }
+      }
+    },
+    "findings": {
+      "type": "object",
+      "description": "Categorized findings from full resume analysis.",
+      "required": ["strengths", "critical", "major", "minor"],
+      "additionalProperties": false,
+      "properties": {
+        "strengths": {
+          "type": "array",
+          "description": "Genuine strengths. CRITIC CHECK: must be ≤ 3 items. If fewer than 3 found, include note '3번째 미발견' as the third item's evidence field.",
+          "items": { "$ref": "#/definitions/finding" },
+          "maxItems": 3
+        },
+        "critical": {
+          "type": "array",
+          "description": "Critical issues that likely cause rejection. CRITIC CHECK: each must have line_ref and before/after.",
+          "items": { "$ref": "#/definitions/finding_with_refs" }
+        },
+        "major": {
+          "type": "array",
+          "description": "Major issues that significantly weaken the resume. CRITIC CHECK: each must have line_ref and before/after.",
+          "items": { "$ref": "#/definitions/finding_with_refs" }
+        },
+        "minor": {
+          "type": "array",
+          "description": "Minor issues — polish and improvement suggestions.",
+          "items": { "$ref": "#/definitions/finding" }
+        }
+      }
+    },
+    "gap_analysis": {
+      "type": "object",
+      "description": "Gap analysis between resume and target role requirements.",
+      "required": ["missing", "harmful"],
+      "additionalProperties": false,
+      "properties": {
+        "missing": {
+          "type": "array",
+          "description": "Skills, experiences, or signals absent from the resume that the target companies expect.",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "harmful": {
+          "type": "array",
+          "description": "Elements present in the resume that actively harm the candidacy.",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "star_l_matrix": {
+      "type": "array",
+      "description": "STAR-L (Situation, Task, Action, Result, Learning) evaluation matrix for key experience bullets.",
+      "items": {
+        "type": "object",
+        "required": ["bullet_line", "situation", "task", "action", "result", "learning"],
+        "additionalProperties": false,
+        "properties": {
+          "bullet_line": {
+            "type": "integer",
+            "description": "Line number of the evaluated bullet point.",
+            "minimum": 1
+          },
+          "situation": {
+            "type": ["string", "null"],
+            "description": "Situation element present in bullet (null if absent)."
+          },
+          "task": {
+            "type": ["string", "null"],
+            "description": "Task element present in bullet (null if absent)."
+          },
+          "action": {
+            "type": ["string", "null"],
+            "description": "Action element present in bullet (null if absent)."
+          },
+          "result": {
+            "type": ["string", "null"],
+            "description": "Result element present in bullet (null if absent)."
+          },
+          "learning": {
+            "type": ["string", "null"],
+            "description": "Learning/growth element present in bullet (null if absent)."
+          }
+        }
+      }
+    },
+    "company_match": {
+      "type": "object",
+      "description": "Company-specific match scores. CRITIC CHECK: all target companies must have a score entry with evidence_line.",
+      "required": ["scores"],
+      "additionalProperties": false,
+      "properties": {
+        "scores": {
+          "type": "array",
+          "description": "Per-company match scores with supporting evidence. Must cover all companies in the target tier.",
+          "items": {
+            "type": "object",
+            "required": ["company", "score", "evidence_line"],
+            "additionalProperties": false,
+            "properties": {
+              "company": {
+                "type": "string",
+                "description": "Company or category key (e.g., 'naver', 'toss', '중견커머스').",
+                "minLength": 1
+              },
+              "score": {
+                "type": "integer",
+                "description": "Match score from 0 to 100.",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "evidence_line": {
+                "type": "integer",
+                "description": "Resume line number providing the primary evidence for this score.",
+                "minimum": 1
+              }
+            }
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "jd_match": {
+      "type": "object",
+      "description": "Present when jd_mode=true. Structured result of JD-based matching (Extension 3). CRITIC: verify presence when jd.json was provided; absence is OK when jd_mode=false.",
+      "required": ["must_have_matches", "nice_to_have_rate", "years_gap", "domain_match", "stack_gap"],
+      "additionalProperties": false,
+      "properties": {
+        "must_have_matches": {
+          "type": "array",
+          "description": "Per-must_have item: matched status + line_ref if matched.",
+          "items": {
+            "type": "object",
+            "required": ["item", "matched"],
+            "additionalProperties": false,
+            "properties": {
+              "item": { "type": "string", "minLength": 1 },
+              "matched": { "type": "boolean" },
+              "line_ref": { "type": "array", "items": { "type": "integer", "minimum": 1 } },
+              "evidence": { "type": "string" }
+            }
+          }
+        },
+        "nice_to_have_rate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Proportion of nice_to_have items matched (0.0-1.0)."
+        },
+        "years_gap": {
+          "type": "object",
+          "required": ["required", "candidate", "gap"],
+          "additionalProperties": false,
+          "properties": {
+            "required": { "type": ["integer", "null"] },
+            "candidate": { "type": ["integer", "null"] },
+            "gap": { "type": ["integer", "null"], "description": "candidate - required" }
+          }
+        },
+        "domain_match": {
+          "type": "object",
+          "required": ["jd_domain", "candidate_domain", "overlap"],
+          "additionalProperties": false,
+          "properties": {
+            "jd_domain": { "type": "array", "items": { "type": "string" } },
+            "candidate_domain": { "type": "array", "items": { "type": "string" } },
+            "overlap": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "stack_gap": {
+          "type": "object",
+          "required": ["required_missing", "bonus_present"],
+          "additionalProperties": false,
+          "properties": {
+            "required_missing": { "type": "array", "items": { "type": "string" } },
+            "bonus_present": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "korean_review": {
+      "type": "object",
+      "description": "Summary of Korean language linter findings, integrated by judge. CRITIC CHECK: must be present. CRITIC CHECK: must not contain tech term modification attempts.",
+      "required": ["summary", "top_issues", "tech_term_violations"],
+      "additionalProperties": false,
+      "properties": {
+        "summary": {
+          "type": "string",
+          "description": "1-2 sentence summary of the Korean language quality assessment.",
+          "minLength": 5
+        },
+        "top_issues": {
+          "type": "array",
+          "description": "Most impactful Korean language issues, drawn from ko-lang findings.",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "maxItems": 5
+        },
+        "tech_term_violations": {
+          "type": "array",
+          "description": "CRITIC CHECK: must be empty []. Any non-empty entry means the linter violated the denylist and judge must flag it.",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "open_questions": {
+      "type": "array",
+      "description": "Unresolved questions that could not be answered from the resume alone. For interview or follow-up.",
+      "items": {
+        "type": "string",
+        "minLength": 5
+      }
+    },
+    "action_plan": {
+      "type": "object",
+      "description": "Prioritized action plan for the candidate. CRITIC CHECK: all three priority levels must be present.",
+      "required": ["p0", "p1", "p2"],
+      "additionalProperties": false,
+      "properties": {
+        "p0": {
+          "type": "array",
+          "description": "P0: Must-fix before any submission. Blocking issues.",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "p1": {
+          "type": "array",
+          "description": "P1: Should-fix to meaningfully improve chances. Non-blocking but high-value.",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "p2": {
+          "type": "array",
+          "description": "P2: Nice-to-have polish. Low-priority improvements.",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "finding": {
+      "type": "object",
+      "required": ["id", "evidence"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Short unique identifier for this finding (e.g., 'STR-1', 'MIN-3').",
+          "minLength": 1
+        },
+        "line_ref": {
+          "type": ["integer", "null"],
+          "description": "Resume line number this finding refers to. Null for abstract findings with no single line.",
+          "minimum": 1
+        },
+        "evidence": {
+          "type": "string",
+          "description": "Verbatim quote or direct reference from the resume supporting this finding.",
+          "minLength": 1
+        },
+        "before": {
+          "type": ["string", "null"],
+          "description": "Original text (for suggestions). Null if not applicable.",
+          "default": null
+        },
+        "after": {
+          "type": ["string", "null"],
+          "description": "Suggested replacement text. Null if not applicable.",
+          "default": null
+        },
+        "interview_attack": {
+          "type": ["string", "null"],
+          "description": "The interview question an adversarial interviewer would ask about this point. Null if not applicable.",
+          "default": null
+        }
+      }
+    },
+    "finding_with_refs": {
+      "type": "object",
+      "description": "Finding variant that requires line_ref, before, and after — enforced for CRITICAL and MAJOR severity.",
+      "required": ["id", "line_ref", "evidence", "before", "after"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Short unique identifier for this finding (e.g., 'CRIT-1', 'MAJ-2').",
+          "minLength": 1
+        },
+        "line_ref": {
+          "type": "integer",
+          "description": "Resume line number this finding refers to. Required for CRITICAL and MAJOR. CRITIC CHECK: must be present.",
+          "minimum": 1
+        },
+        "evidence": {
+          "type": "string",
+          "description": "Verbatim quote from the resume supporting this finding.",
+          "minLength": 1
+        },
+        "before": {
+          "type": "string",
+          "description": "Original problematic text. CRITIC CHECK: must be present for CRITICAL/MAJOR.",
+          "minLength": 1
+        },
+        "after": {
+          "type": "string",
+          "description": "Suggested corrected text. CRITIC CHECK: must be present for CRITICAL/MAJOR.",
+          "minLength": 1
+        },
+        "interview_attack": {
+          "type": ["string", "null"],
+          "description": "The adversarial interview question this weakness would invite. Null if not applicable.",
+          "default": null
+        }
+      }
+    }
+  }
+}

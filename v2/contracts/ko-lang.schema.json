@@ -1,0 +1,132 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "ko-lang.schema.json",
+  "title": "KoreanLanguageLinterOutput",
+  "description": "Output contract for korean-language-linter (Wave A). Advisory suggestions only — no final verdicts. Tech term denylist enforced.",
+  "type": "object",
+  "required": ["run_id", "findings", "denied_attempts", "stats"],
+  "additionalProperties": false,
+  "properties": {
+    "run_id": {
+      "type": "string",
+      "description": "UUID identifying this pipeline run. Must match prescan run_id."
+    },
+    "findings": {
+      "type": "array",
+      "description": "List of Korean language advisory suggestions. Each finding is a proposed edit, not a mandate.",
+      "items": {
+        "type": "object",
+        "required": ["line", "kind", "before", "after", "severity"],
+        "additionalProperties": false,
+        "properties": {
+          "line": {
+            "type": "array",
+            "description": "1-indexed line number(s) involved in this finding. Array to support multi-line spans.",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minItems": 1
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "register_mixing",
+              "particle_error",
+              "ending_error",
+              "honorific_inconsistency",
+              "subject_ambiguity",
+              "flow_break",
+              "colloquial_register"
+            ],
+            "description": "Category of the language finding. register_mixing: 격식체/평어체 혼용. particle_error: 조사 오류 (은/는/이/가). ending_error: 어미 오류 (었/였, 되/돼). honorific_inconsistency: 존칭 불일치. subject_ambiguity: 주어/객체 생략 모호성. flow_break: 문장 간 맥락 단절, 시제 혼용. colloquial_register: 구어체 잔재."
+          },
+          "before": {
+            "type": "string",
+            "description": "Original text verbatim from the resume. Must not be empty.",
+            "minLength": 1
+          },
+          "after": {
+            "type": "string",
+            "description": "Suggested replacement text. Tech terms in protected_terms must appear unchanged.",
+            "minLength": 1
+          },
+          "severity": {
+            "type": "string",
+            "enum": ["MINOR"],
+            "default": "MINOR",
+            "description": "Severity of the language issue. MUST be MINOR. Korean linter never emits MODERATE or CRITICAL — severity escalation is the judge agent's authority."
+          },
+          "protected_terms": {
+            "type": "array",
+            "description": "Tech terms present in this finding that were kept unchanged per denylist. May be empty.",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "default": []
+          },
+          "note": {
+            "type": ["string", "null"],
+            "description": "Optional explanation of why the suggestion was made and what was preserved. Null if not needed.",
+            "default": null
+          }
+        }
+      }
+    },
+    "denied_attempts": {
+      "type": "array",
+      "description": "Log of terms the linter considered changing but blocked due to the tech term denylist.",
+      "items": {
+        "type": "object",
+        "required": ["term", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "term": {
+            "type": "string",
+            "description": "The exact term that was blocked from modification.",
+            "minLength": 1
+          },
+          "reason": {
+            "type": "string",
+            "description": "Explanation of why this term is protected (e.g., '기술 용어 denylist 적용, 변경 거부').",
+            "minLength": 1
+          },
+          "line": {
+            "type": "integer",
+            "description": "1-indexed line number where the blocked term appears. Optional.",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "stats": {
+      "type": "object",
+      "description": "Aggregate counts for quick review.",
+      "required": ["total_findings", "register_mixing_count", "particle_errors", "honorific_issues"],
+      "additionalProperties": false,
+      "properties": {
+        "total_findings": {
+          "type": "integer",
+          "description": "Total number of findings emitted (length of findings array).",
+          "minimum": 0
+        },
+        "register_mixing_count": {
+          "type": "integer",
+          "description": "Count of findings with kind == 'register_mixing'.",
+          "minimum": 0
+        },
+        "particle_errors": {
+          "type": "integer",
+          "description": "Count of findings with kind == 'particle_error'.",
+          "minimum": 0
+        },
+        "honorific_issues": {
+          "type": "integer",
+          "description": "Count of findings with kind == 'honorific_inconsistency'.",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

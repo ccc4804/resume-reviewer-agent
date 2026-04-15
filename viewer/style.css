@@ -1,0 +1,871 @@
+/* ============================================================
+   Korean IT Resume Reviewer — Slate & Indigo Theme
+   style.css  |  Full redesign
+   ============================================================ */
+
+/* ── 1. CSS Variables (light + dark themes) ── */
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --border: #e2e8f0;
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --accent: #2563eb;
+  --accent-strong: #1e40af;
+  --critical: #dc2626;   --critical-bg: #fff1f2;
+  --major: #d97706;      --major-bg: #fffbeb;
+  --minor: #ca8a04;      --minor-bg: #fefce8;
+  --strength: #16a34a;   --strength-bg: #f0fdf4;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.05);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.06);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.08);
+  --radius: 12px;
+  --radius-sm: 6px;
+  --content-max: 780px;
+  --toc-width: 260px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0a0f1e;
+    --surface: #111827;
+    --border: #1e293b;
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --accent: #60a5fa;
+    --accent-strong: #93c5fd;
+    --critical: #f87171;   --critical-bg: #2a0f10;
+    --major: #fb923c;      --major-bg: #2a1805;
+    --minor: #fbbf24;      --minor-bg: #2a1f04;
+    --strength: #4ade80;   --strength-bg: #0a2213;
+  }
+}
+
+/* ── 2. Base & Typography ── */
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
+}
+
+body {
+  font-family: 'Pretendard', 'Noto Sans KR', 'Apple SD Gothic Neo',
+               'Malgun Gothic', 'Plus Jakarta Sans', -apple-system,
+               BlinkMacSystemFont, sans-serif;
+  font-size: 15px;
+  line-height: 1.8;
+  color: var(--text);
+  background: var(--bg);
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 40px 24px 120px;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  letter-spacing: -0.01em;
+}
+
+h1 {
+  font-size: 28px;
+  font-weight: 800;
+  margin-top: 0;
+  margin-bottom: 24px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--border);
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+h2 {
+  font-size: 22px;
+  font-weight: 700;
+  margin-top: 40px;
+  margin-bottom: 16px;
+  color: var(--accent-strong);
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  font-size: 17px;
+  font-weight: 700;
+  margin-top: 28px;
+  margin-bottom: 10px;
+  color: var(--text);
+}
+
+h4 {
+  font-size: 15px;
+  font-weight: 600;
+  margin-top: 20px;
+  margin-bottom: 8px;
+  color: var(--text);
+}
+
+p { margin: 10px 0; }
+ul, ol { padding-left: 1.6em; margin: 10px 0; }
+li { margin: 4px 0; }
+
+/* ── 3. Verdict hero (full-bleed prominent banner) ── */
+.verdict-hero {
+  margin: 0 0 40px 0;
+  padding: 48px 40px;
+  border-radius: var(--radius);
+  border-top: 6px solid var(--verdict-color, var(--accent));
+  background: var(--verdict-bg, #eff6ff);
+  box-shadow: var(--shadow-md);
+  text-align: center;
+}
+.verdict-hero-REJ { --verdict-color: var(--critical); --verdict-bg: var(--critical-bg); }
+.verdict-hero-REV { --verdict-color: var(--major);    --verdict-bg: var(--major-bg); }
+.verdict-hero-AWR { --verdict-color: var(--accent);   --verdict-bg: #eff6ff; }
+.verdict-hero-ACC { --verdict-color: var(--strength); --verdict-bg: var(--strength-bg); }
+.verdict-hero-UNK { --verdict-color: var(--text-muted); --verdict-bg: var(--bg); }
+
+.verdict-disclaimer {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 16px;
+  letter-spacing: 0.02em;
+  line-height: 1.6;
+}
+
+.verdict-main {
+  font-size: clamp(28px, 4.5vw, 44px);
+  font-weight: 800;
+  color: var(--verdict-color);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+/* ── 4. Sticky filter bar ── */
+#severity-filter-bar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(248, 250, 252, 0.92);
+  backdrop-filter: saturate(180%) blur(12px);
+  -webkit-backdrop-filter: saturate(180%) blur(12px);
+  padding: 12px 0;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+  /* z-index: 100 keeps filter bar above main-layout TOC (z-index: 40) */
+}
+
+@media (prefers-color-scheme: dark) {
+  #severity-filter-bar {
+    background: rgba(10, 15, 30, 0.92);
+  }
+}
+
+/* Severity filter pills */
+.sev-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 100px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+  font-family: inherit;
+}
+.sev-pill:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  transform: translateY(-1px);
+}
+.sev-pill.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 35%, transparent);
+  transform: translateY(-1px);
+}
+.sev-pill-critical.active { background: var(--critical); border-color: var(--critical); }
+.sev-pill-major.active    { background: var(--major);    border-color: var(--major); }
+.sev-pill-minor.active    { background: var(--minor);    border-color: var(--minor); }
+.sev-pill-strength.active { background: var(--strength); border-color: var(--strength); }
+
+.pill-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 0 6px;
+  border-radius: 100px;
+  background: var(--bg);
+  color: var(--text-muted);
+  line-height: 1;
+}
+.sev-pill.active .pill-count {
+  background: rgba(255, 255, 255, 0.25);
+  color: inherit;
+}
+
+/* Filter bar: use flex for pill layout */
+#severity-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+#severity-filter-bar:empty { display: none; }
+
+/* Toggle-all sections button */
+#toggle-all-sections {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-muted);
+  margin: 8px 0 20px;
+  transition: all 0.15s ease;
+  font-family: inherit;
+  width: auto;
+  max-width: fit-content;
+}
+#toggle-all-sections:hover {
+  background: var(--bg);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* ── 5. Section card wrappers (details elements) ── */
+body > details {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px 32px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.2s ease;
+}
+body > details:hover { box-shadow: var(--shadow-md); }
+body > details[open] { box-shadow: var(--shadow-md); }
+
+/* Fix #7: Focus scope — only summary, not whole card */
+body > details:focus-within { outline: none; }
+body > details > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 0 0 16px 0;
+  margin: -4px 0 16px 0;
+  border-bottom: 1px solid var(--border);
+  position: relative;
+}
+summary::marker,
+summary::-webkit-details-marker { display: none; }
+
+/* Fix #8: Chevron pinned to top for wrapping headings */
+summary::after {
+  content: "▼";
+  position: absolute;
+  right: 12px;
+  top: 16px;
+  transform: none;
+  transition: transform 0.2s;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+body > details[open] summary::after {
+  transform: rotate(180deg);
+  transform-origin: center;
+}
+
+/* Fix #5: Summary headings keep accent color */
+summary h1,
+summary h2 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--accent-strong);
+  border: none;
+  padding: 0;
+}
+summary h2::before { content: ""; }
+
+/* ── 6. Severity pill badges ── */
+h3.critical,
+h3.major,
+h3.minor,
+h3.strength {
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+h3.critical { background: var(--critical-bg); border-left: 4px solid var(--critical); }
+h3.major    { background: var(--major-bg);    border-left: 4px solid var(--major); }
+h3.minor    { background: var(--minor-bg);    border-left: 4px solid var(--minor); }
+h3.strength { background: var(--strength-bg); border-left: 4px solid var(--strength); }
+
+h3.critical::before,
+h3.major::before,
+h3.minor::before,
+h3.strength::before {
+  display: inline-flex;
+  align-items: center;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 3px 9px;
+  border-radius: 100px;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+h3.critical::before { content: attr(data-label); background: var(--critical); color: #fff; }
+h3.major::before    { content: attr(data-label); background: var(--major);    color: #fff; }
+h3.minor::before    { content: attr(data-label); background: var(--minor);    color: #fff; }
+h3.strength::before { content: attr(data-label); background: var(--strength); color: #fff; }
+
+/* Fallback for elements without data-label */
+h3.critical:not([data-label])::before { content: "🔴 CRITICAL"; }
+h3.major:not([data-label])::before    { content: "🟠 MAJOR"; }
+h3.minor:not([data-label])::before    { content: "🟡 MINOR"; }
+h3.strength:not([data-label])::before { content: "✅ 강점"; }
+
+/* Severity classes on other elements (p, li, etc.) */
+.critical { border-left: 4px solid var(--critical); padding-left: 10px; background: var(--critical-bg); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+.major    { border-left: 4px solid var(--major);    padding-left: 10px; background: var(--major-bg);    border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+.minor    { border-left: 4px solid var(--minor);    padding-left: 10px; background: var(--minor-bg);    border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+.strength { border-left: 4px solid var(--strength); padding-left: 10px; background: var(--strength-bg); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+
+/* ── 7. Tables ── */
+.table-wrapper {
+  overflow-x: auto;
+  max-height: 560px;
+  overflow-y: auto;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  margin: 16px 0;
+  background: var(--surface);
+}
+
+.table-wrapper::after {
+  content: "← 좌우 스크롤 →";
+  display: none;
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-muted);
+  padding: 4px;
+}
+
+@media (max-width: 768px) {
+  .table-wrapper[data-overflow="true"]::after { display: block; }
+}
+
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+}
+
+thead { background: var(--bg); }
+
+/* Fix #6: th contrast WCAG AA */
+th {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text);
+  padding: 12px 14px;
+  border-bottom: 2px solid var(--border);
+  text-align: left;
+}
+
+/* Fix #11: Sticky table header */
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+  box-shadow: 0 2px 0 var(--border);
+}
+
+td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+/* Fix #11: Table zebra + hover */
+tbody tr { transition: background 0.15s ease; }
+tbody tr:nth-child(even) { background: color-mix(in srgb, var(--bg) 50%, var(--surface)); }
+tbody tr:hover { background: color-mix(in srgb, var(--accent) 6%, var(--surface)) !important; }
+tbody tr:last-child td { border-bottom: none; }
+
+/* ── 8. Line-ref chip ── */
+/* Fix #4: Tokenized with color-mix */
+.line-ref {
+  display: inline-block;
+  font-family: 'JetBrains Mono', 'D2Coding', ui-monospace, monospace;
+  font-size: 12px;
+  font-weight: 500;
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  color: var(--accent-strong);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  padding: 2px 7px;
+  border-radius: 4px;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+}
+
+@media (prefers-color-scheme: dark) {
+  .line-ref {
+    background: color-mix(in srgb, var(--accent) 25%, transparent);
+    color: var(--accent);
+    border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  }
+}
+
+/* ── 9. Code ── */
+code {
+  font-family: 'JetBrains Mono', 'D2Coding', ui-monospace, monospace;
+  font-size: 13px;
+  background: var(--border);
+  color: var(--accent-strong);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+/* Fix #9: Dark mode code/pre adaptation */
+pre {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 16px 20px;
+  border-radius: var(--radius-sm);
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 14px 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  pre { background: #0f172a; color: #e2e8f0; border-color: #1e293b; }
+}
+
+pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  font-weight: 400;
+  border-radius: 0;
+}
+
+/* ── 10. Blockquote ── */
+blockquote {
+  margin: 14px 0;
+  padding: 12px 20px;
+  border-left: 3px solid var(--accent);
+  background: var(--surface);
+  color: var(--text-muted);
+  border-radius: var(--radius-sm);
+}
+
+blockquote p { margin: 0; }
+
+/* ── 11. Links ── */
+a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: rgba(37, 99, 235, 0.3);
+  text-underline-offset: 2px;
+}
+a:hover { text-decoration-color: var(--accent); }
+
+@media (prefers-color-scheme: dark) {
+  a { text-decoration-color: rgba(96, 165, 250, 0.3); }
+  a:hover { text-decoration-color: var(--accent); }
+}
+
+/* ── 12. TOC (inline default) ── */
+nav#TOC {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  margin: 24px 0 32px;
+  box-shadow: var(--shadow-sm);
+  top: 72px;
+  z-index: 50;
+}
+
+nav#TOC::before {
+  content: "📑 목차";
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 12px;
+}
+
+nav#TOC > h2 { display: none; } /* suppress generated heading if present */
+
+nav#TOC ul { list-style: none; padding-left: 0; margin: 0; }
+nav#TOC li { margin: 4px 0; }
+
+/* Fix #3: TOC links wrap to 2 lines instead of ellipsis */
+nav#TOC a {
+  text-decoration: none;
+  color: var(--text);
+  font-size: 14px;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.4;
+  display: block;
+  padding: 5px 10px;
+  border-radius: 6px;
+  transition: background 0.15s, color 0.15s;
+}
+nav#TOC a:hover { background: var(--bg); color: var(--accent); }
+nav#TOC a.toc-active {
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  color: var(--accent-strong);
+  font-weight: 700;
+  border-left: 3px solid var(--accent);
+  padding-left: 10px;
+}
+
+nav#TOC ul ul { padding-left: 16px; margin-top: 4px; }
+nav#TOC ul ul a {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  padding-left: 14px;
+}
+
+@media (prefers-color-scheme: dark) {
+  nav#TOC a.toc-active { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+}
+
+/* ── 13. Desktop: full-width banners + 2-column main-layout ── */
+@media (min-width: 1100px) {
+  body {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 40px 32px 120px 32px;
+  }
+
+  /* Full-width banners stay block (above main-layout) */
+  body > header,
+  body > .verdict-hero,
+  body > #severity-filter-bar {
+    max-width: 100%;
+  }
+
+  /* Main layout: TOC + content side-by-side, SHARED start Y */
+  .main-layout {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 40px;
+    align-items: start;  /* Don't stretch — each column sized independently */
+  }
+
+  /* TOC sticky, aligned to content start */
+  .main-layout > nav#TOC {
+    position: sticky;
+    top: 72px;  /* below sticky filter bar */
+    max-height: calc(100vh - 92px);
+    overflow-y: auto;
+    margin: 0;
+    align-self: start;
+    z-index: 40;  /* below filter bar when scrolling past */
+  }
+
+  /* scrollbar for TOC */
+  .main-layout > nav#TOC { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+  .main-layout > nav#TOC::-webkit-scrollbar { width: 8px; }
+  .main-layout > nav#TOC::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  .main-layout > nav#TOC::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+  /* Content column: natural flow */
+  .main-layout > .content-column {
+    min-width: 0;  /* prevent flex overflow */
+  }
+}
+
+/* Mobile/narrow: stack vertically */
+@media (max-width: 1099px) {
+  .main-layout {
+    display: block;
+  }
+  .main-layout > nav#TOC.toc-drawer {
+    /* fixed drawer behavior already set by toc-drawer rules */
+  }
+}
+
+/* ── 14. Mobile (<768px) ── */
+@media (max-width: 768px) {
+  body {
+    padding: 24px 16px 80px;
+    font-size: 14px;
+  }
+
+  .verdict-hero {
+    padding: 32px 20px;
+    margin-bottom: 28px;
+  }
+
+  .verdict-main { font-size: 24px; }
+
+  h1 { font-size: 22px; }
+  h2 { font-size: 18px; margin-top: 28px; }
+  h3 { font-size: 15px; }
+
+  body > details { padding: 18px 20px; }
+
+  nav#TOC { padding: 14px 18px; }
+
+  table { font-size: 12px; }
+  th, td { padding: 8px 10px; }
+
+  pre { font-size: 12px; padding: 12px 14px; }
+
+  #severity-filter-bar { padding: 8px 0; font-size: 12px; }
+}
+
+/* ── 15. Back to top button ── */
+#back-to-top {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 18px;
+  cursor: pointer;
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+  z-index: 100;
+}
+#back-to-top.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ── 16. TOC toggle FAB (mobile/mid only) ── */
+#toc-toggle {
+  position: fixed;
+  bottom: 24px;
+  left: 24px;
+  padding: 10px 16px;
+  border-radius: 50px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--shadow-lg);
+  z-index: 100;
+}
+@media (min-width: 1100px) { #toc-toggle { display: none; } }
+
+/* Fix #14: FAB focus indicator */
+#toc-toggle:focus-visible,
+#back-to-top:focus-visible {
+  outline: 3px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+
+/* Fix #13: Mobile FAB collision avoidance */
+@media (max-width: 480px) {
+  #toc-toggle { bottom: 20px; left: 16px; }
+  #back-to-top { bottom: 20px; right: 16px; width: 40px; height: 40px; }
+}
+
+/* ── 17. TOC drawer on mobile/mid ── */
+@media (max-width: 1099px) {
+  nav#TOC.toc-drawer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    width: 85vw;
+    max-width: 320px;
+    margin: 0;
+    padding: 60px 24px 24px;
+    border-radius: 0;
+    transform: translateX(-100%);
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 200;
+    overflow-y: auto;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.15);
+  }
+  nav#TOC.toc-drawer.toc-open { transform: translateX(0); }
+}
+
+/* Fix #12: TOC drawer backdrop (CSS only, JS toggles visibility) */
+#toc-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  z-index: 199;
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  animation: backdrop-fade-in 0.2s ease;
+}
+#toc-backdrop.visible { display: block; }
+@keyframes backdrop-fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* ── 18. Global scrollbar (Webkit) ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); border-radius: 3px; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+/* ── 19. Print styles ── */
+@media print {
+  body {
+    max-width: 100%;
+    padding: 20px;
+    font-size: 11pt;
+    display: block;
+    background: #fff;
+    color: #000;
+  }
+
+  nav#TOC,
+  #severity-filter-bar,
+  #back-to-top,
+  #toc-toggle { display: none !important; }
+
+  body > details {
+    box-shadow: none;
+    border: 1px solid #ddd;
+    page-break-inside: avoid;
+  }
+  body > details[open] summary::after { display: none; }
+  summary { cursor: default; border-bottom: 1px solid #ddd; }
+
+  .verdict-hero { box-shadow: none; border: 2px solid var(--verdict-color); }
+
+  h1, h2, h3 { break-after: avoid; page-break-after: avoid; }
+  table { font-size: 9pt; page-break-inside: auto; }
+  tr { page-break-inside: avoid; }
+
+  a[href^="#"]::after { content: ""; }
+  a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 9pt; }
+}
+
+/* ── 20. Emoji color rendering ── */
+.emoji, body { font-variant-emoji: emoji; }
+
+/* ── 21. Heading wrap fix ── */
+h1, h2, h3, h4, summary {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+/* ── 22. TOC mobile adjustments ── */
+@media (max-width: 768px) {
+  nav#TOC ul ul { padding-left: 12px; }
+  nav#TOC a { font-size: 13px; }
+}
+
+/* ── 23. Korean paragraph line-height ── */
+body > details p {
+  line-height: 1.85;
+}
+
+/* ── 24. Table cell Korean wrap ── */
+td {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  min-width: 80px;
+}
+
+/* ── 25. Summary triangle removal (Chrome) ── */
+summary::-webkit-details-marker { display: none; }
+summary { list-style: none; }
+
+/* ── 26. Hide empty filter bar ── */
+#severity-filter-bar:empty {
+  display: none;
+}
+
+/* Fix #15: Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* ── 27. Coordinator metadata card (subtle, collapsible) ── */
+body > details.report-meta {
+  background: var(--bg);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 14px;
+  margin: -8px 0 20px;
+  box-shadow: none;
+  font-size: 13px;
+}
+body > details.report-meta:hover { box-shadow: none; }
+body > details.report-meta > summary {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 4px 0;
+  margin: 0;
+  border-bottom: none;
+}
+body > details.report-meta > summary::after {
+  top: 6px;
+  right: 4px;
+  font-size: 10px;
+}
+body > details.report-meta[open] > summary {
+  margin-bottom: 8px;
+  border-bottom: 1px dashed var(--border);
+}
+body > details.report-meta .report-meta-body {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.7;
+}
+body > details.report-meta .report-meta-body p {
+  margin: 4px 0;
+}
+body > details.report-meta .report-meta-body strong {
+  color: var(--text);
+  font-weight: 600;
+  margin-right: 4px;
+}
